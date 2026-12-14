@@ -54,8 +54,8 @@ u = vkl.sample(10)                                      # (10, n_points, 3)
 Tutorials (scripts and Jupyter notebooks): see [`demos/`](demos/README.md).
 
 No FEniCS needed: `klfields.fem` has P1 stiffness/gradients/Laplace solves, and
-`klfields.applications.lv` builds LV meshes and rule-based fibres
-(`examples/lv_fibers_kl.py` runs the full fibre-uncertainty pipeline).
+`klfields.applications.lv` builds LV meshes and rule-based fibers
+(`examples/lv_fibers_kl.py` runs the full fiber-uncertainty pipeline).
 
 Mass matrices from other FE codes (FEniCS/dolfinx, scikit-fem, ...) can be
 passed directly: `kf.solve(points, cov, k, mass=M)`.
@@ -104,15 +104,10 @@ dense, with $n^2$ entries for $n$ nodes. klfields keeps $\mathbf{M}$ sparse,
 computes only the leading eigenpairs with a block Krylov method, and can apply
 $\mathbf{Q}$ without storing it (memory $O(n)$), on CPUs (C++/OpenMP) or GPUs (CUDA).
 
-This formulation, with the covariance matrix stored and the full spectrum
-computed, was used in our earlier work to generate random permeability fields for
-foam flow in porous media [6] and, in cardiac mechanics, to perturb the fibre
-orientation of left-ventricle models [7], a vector-valued application with an
-isotropic perturbation. Those scripts are kept in [`legacy/`](legacy/README.md),
-including the first parallel versions (C with OpenMP/MPI, and CUDA) in
-[`legacy/solution_parallel/`](legacy/solution_parallel). On the SPE10
-case of [6], klfields reproduces the earlier eigenvalues to round-off
-(`kf.from_legacy` gives the same covariance).
+This formulation was used in our earlier work to generate random permeability
+fields for foam flow in porous media [6] and, in cardiac mechanics, to perturb the
+fiber orientation of left-ventricle models [7], a vector-valued application with an
+isotropic perturbation.
 
 ### References
 
@@ -145,9 +140,8 @@ Previous work of the authors
 
 ## Benchmarks
 
-* SPE10 layer (896 to 3,441 nodes, 8 modes): 104-262x faster than the earlier
-  implementation on the CPU and up to ~1,000x on a GPU, with eigenvalues equal to
-  ~1e-15.
+* SPE10 domain (896 to 119,641 nodes, 8 modes, exact reference): klfields and
+  OpenTURNS agree to round-off; UQpy's eigenvalue errors are 16 to 64 times larger.
 * 119,641 nodes, 8 modes: 42.6 s and 450 MB matrix-free on 32 CPU threads (OpenTURNS
   with Spectra: 239 s and 109 GB); 1.9 s on an A100 in mixed precision.
 * Cube with 10^6 nodes, 20 modes: 2,949 s on 32 CPU threads, 136 s (double) and
@@ -159,7 +153,7 @@ Scripts and instructions: [`benchmarks/`](benchmarks/) and
 ## Project history
 
 klfields replaces earlier research scripts used for permeability fields in porous
-media and fibre uncertainty in cardiac models. The Python scripts are kept in
+media and fiber uncertainty in cardiac models. The Python scripts are kept in
 [`legacy/`](legacy/README.md), together with the first parallel versions (C with
 OpenMP/MPI, and CUDA) from a course project, in
 [`legacy/solution_parallel/`](legacy/solution_parallel).
