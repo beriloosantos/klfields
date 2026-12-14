@@ -10,7 +10,7 @@ Both codes get the *same* nodes and P1 mass matrix (the legacy runs used a
 dolfin Q1 quadrilateral mesh; dolfin is not needed here), so differences come
 from the algorithm only:
 
-  legacy   : verbatim compute_KL.py of https://github.com/beriloosantos/parallel_programming: Python-loop covariance,
+  legacy   : verbatim legacy/solution_parallel/compute_KL.py: Python-loop covariance,
              dense T = M^T Q M, scipy eigs (Arnoldi, non-symmetric)
   legacy+C : the same dense T + eigs, but the covariance built by klfields's C++
              kernel (separates language speedup from algorithmic speedup)
@@ -45,7 +45,7 @@ N_KL, L_KL, SIGMA_KL = 8, 0.5, 0.5
 RESOLUTIONS = [(55, 15), (73, 20), (110, 30), (147, 40), (220, 60)]
 
 
-# --- legacy code, verbatim from compute_KL.py (github.com/beriloosantos/parallel_programming) (plotting/IO removed) ---
+# --- legacy code, verbatim from legacy/solution_parallel/compute_KL.py (plotting/IO removed) ---
 def legacy_covariance(p, sigma_kl, l_kl):
     npts = np.shape(p)[1]
     num_elements = int((npts * (npts + 1)) / 2 - npts)

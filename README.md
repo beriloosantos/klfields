@@ -98,8 +98,8 @@ computed, was used in our earlier work to generate random permeability fields fo
 foam flow in porous media [6] and, in cardiac mechanics, to perturb the fibre
 orientation of left-ventricle models [7], a vector-valued application with an
 isotropic perturbation. Those scripts are kept in [`legacy/`](legacy/README.md),
-and the first parallel versions (C with OpenMP/MPI, and CUDA) are in
-https://github.com/beriloosantos/parallel_programming. On the SPE10
+including the first parallel versions (C with OpenMP/MPI, and CUDA) in
+[`legacy/solution_parallel/`](legacy/solution_parallel). On the SPE10
 case of [6], klfields reproduces the earlier eigenvalues to round-off
 (`kf.from_legacy` gives the same covariance).
 
@@ -149,9 +149,9 @@ Scripts and instructions: [`benchmarks/`](benchmarks/) and
 
 klfields replaces earlier research scripts used for permeability fields in porous
 media and fibre uncertainty in cardiac models. The Python scripts are kept in
-[`legacy/`](legacy/README.md); the first parallel versions (C with OpenMP/MPI, and
-CUDA), from a course project, are at
-https://github.com/beriloosantos/parallel_programming.
+[`legacy/`](legacy/README.md), together with the first parallel versions (C with
+OpenMP/MPI, and CUDA) from a course project, in
+[`legacy/solution_parallel/`](legacy/solution_parallel).
 
 ## Citing
 
