@@ -60,6 +60,17 @@ No FEniCS needed: `klfields.fem` has P1 stiffness/gradients/Laplace solves, and
 Mass matrices from other FE codes (FEniCS/dolfinx, scikit-fem, ...) can be
 passed directly: `kf.solve(points, cov, k, mass=M)`.
 
+## Architecture
+
+![klfields architecture](docs/images/architecture.png)
+
+`klfields.solve` combines the mesh tools, a covariance model and an eigensolver. All
+three reach the covariance only through `CovarianceOperator` (dense assembly, the
+product `Q X` and cross-covariances), which has NumPy, C++/OpenMP and CUDA backends.
+The covariance functions are written once in `src/klfields/_core/kernels.hpp` and
+shared by the C++ and CUDA code. The application modules build on the returned
+expansion.
+
 ## Formulation
 
 A second-order random field $k(\mathbf{x},\theta)$ with mean $\bar{K}(\mathbf{x})$ and
