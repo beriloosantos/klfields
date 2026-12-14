@@ -173,4 +173,4 @@ welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE.txt](LICENSE.txt).
