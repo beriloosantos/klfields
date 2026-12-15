@@ -16,6 +16,7 @@ backend, and matrix-free solvers whose memory grows linearly with mesh size.
 pip install klfields                       # CPU (C++/OpenMP); Linux, Windows, macOS (Apple Silicon)
 pip install "klfields[cuda]"               # + GPU backend (CuPy, no CUDA toolkit needed)
 pip install "klfields[io]"                 # + mesh files through meshio
+pip install "klfields[inverse]"            # + inverse problems on the KL coefficients (pymoo)
 ```
 
 ### From source
@@ -69,6 +70,71 @@ same = kl.sample(xi=z["xi"])                  # the germs alone rebuild the fiel
 
 The same options exist in `vector_kl(...).sample`, `lognormal_permeability` and
 `sample_frame_angles` (one germ array per axis, drawn as a single joint design).
+
+### Where the field is evaluated
+
+`sample` (and `pointwise_variance`) take `at=`:
+
+| `at=` | values | accuracy | cost |
+|---|---|---|---|
+| `"nodes"` (default) | one per mesh node | exact: the P1 field of the expansion | none |
+| `"cells"` | one per element: mean of its vertex values | exact cell average of the P1 field | negligible (needs the mesh, kept by `kf.solve`) |
+| points `(m, dim)` | at any points (sensors, another mesh) | Nyström extension: equals the nodal values at the nodes and is smooth between them, so it differs from linear interpolation of the nodal values | `m x n` covariance evaluations, done once per point set and cached; memory is processed in blocks of 256 MB |
+
+`mean` must be given at the same locations. For many points, evaluating on the mesh and
+interpolating with your own solver is cheaper than the Nyström extension.
+
+### Variance of the truncated field
+
+A truncated expansion has the pointwise variance `kl.pointwise_variance()` =
+`sum_k lambda_k phi_k(x)^2`, smaller than the model variance `C(x, x)`
+(`kl.target_variance()`) by the truncation error; this is the usual KL convention.
+`sample(..., rescale=True)` scales each value to the model variance exactly, at the cost
+of a correlation structure that is no longer the optimal truncated one. Keep enough
+modes (`variance_fraction`) rather than relying on the rescaling.
+
+### Memory and disk
+
+`sample` warns with `kf.KLFieldsResourceWarning` when the requested array is predicted not
+to fit in the available memory, and `save_samples` when the file may not fit on disk. The
+run is not stopped: to stop instead, use
+`warnings.simplefilter("error", kf.KLFieldsResourceWarning)`; to skip the check,
+`check_memory=False`. `kf.estimate_memory(n_samples, n_values, n_modes)` gives the numbers
+beforehand, e.g. to choose a batch size (the saved germs make each batch reproducible).
+
+### Saving, the covariance matrix and ParaView
+
+- `kl.save` stores the covariance model with the expansion, so `KLExpansion.load(path)`
+  needs no arguments (kernels defined by Python functions must be passed again);
+  `VectorKLExpansion.save`/`load` do the same for vector fields.
+- `kf.covariance_matrix(mesh, cov)` returns the dense `Q` (or the cross-covariance with
+  `other=` points) with the compiled backends. It needs `8 n^2` bytes; the solver never
+  forms it in matrix-free mode.
+- `kf.io.write_vtu(path, mesh, point_data=..., cell_data=...)` writes nodal and cell fields,
+  scalar or vector (e.g. `at="cells"` samples, fiber directions).
+
+### Inverse problems (pymoo)
+
+`klfields.inverse` wraps a misfit as a [pymoo](https://pymoo.org) problem whose variables are
+the KL germs, so a calibration searches `n_modes` coefficients instead of one value per node:
+
+```python
+from klfields.inverse import calibrate
+
+def misfit(field):                        # e.g. run the forward model and compare with data
+    return np.mean((forward(field) - data) ** 2)
+
+res = calibrate(kl, misfit, n_modes=20, n_gen=200, seed=0)      # differential evolution
+res.xi, res.field                         # best germs and field; res.result is the pymoo Result
+kf.save_samples("calibrated.npz", res.xi[None], res.field[None], kl=kl, method="DE")
+```
+
+Any pymoo algorithm can be passed (`algorithm=`); several objectives use NSGA-II by default.
+`prior_weight=1` adds the Gaussian prior of the expansion (`|xi|^2 / 2`), which gives the MAP
+estimate when the misfit is a negative log-likelihood. `transform=` maps the field before the
+misfit (e.g. `lambda f: 10 ** f`), `vectorized=True` evaluates a whole population at once, and
+`at=` evaluates at cells or points. This is an integration with pymoo; a native solver is
+planned for a later release.
 
 Tutorials (scripts and Jupyter notebooks): see [`demos/`](demos/README.md).
 

@@ -15,6 +15,22 @@ All notable changes to klfields are listed here. The format follows
   `kf.load_samples` store and read germs, fields, eigenvalues, method and seed in one
   `.npz` file.
 - `sample_frame_angles` accepts the germs per axis (`xi={"f": ..., "s": ...}`).
+- `at=` in every `sample` method: `"nodes"` (default), `"cells"` (cell means of the P1
+  field) or an array of points (Nyström extension, cached per point set);
+  `KLExpansion.modes_at`. `kf.solve` keeps the mesh cells in `KLExpansion.cells`.
+- `pointwise_variance()` and `target_variance()` for scalar and vector expansions, and
+  `sample(..., rescale=True)` to match the model variance exactly.
+- `kl.save` stores the covariance model and the cells; `KLExpansion.load(path)` needs no
+  covariance for the built-in models and warns when a given one differs.
+  `VectorKLExpansion.save`/`load`.
+- Memory and disk checks: `sample`, `vector sample` and `covariance_matrix` warn with
+  `KLFieldsResourceWarning` when the output may not fit in memory, `save_samples` when
+  the file may not fit on disk; the run continues. `kf.estimate_memory`.
+- `kf.covariance_matrix`: dense covariance or cross-covariance with the compiled backends.
+- `io.write_vtu` writes cell data and vector fields.
+- `klfields.inverse` (extra `[inverse]`): `KLInverseProblem` and `calibrate`, pymoo
+  problems on the KL germs with bounds, optional Gaussian prior, transforms and several
+  objectives.
 - Prebuilt wheels for Windows (x86_64) and macOS (Apple Silicon), with the OpenMP
   runtime bundled (MSVC `vcomp140.dll`, Homebrew `libomp`); CI tests on Linux,
   Windows and macOS.
@@ -25,6 +41,8 @@ All notable changes to klfields are listed here. The format follows
   and every other `sample` method with the default `method="mc"` are unchanged).
 
 ### Fixed
+- `evaluate_modes` processes the points in blocks, instead of forming the full
+  `(m, n)` cross-covariance.
 - CMake finds Homebrew's libomp on macOS and warns when OpenMP is missing instead of
   silently building a single-threaded extension.
 - The GPU kernel header is read as UTF-8 regardless of the system code page.

@@ -27,6 +27,8 @@ __all__ = [
     "Isotropic",
     "Callable",
     "from_legacy",
+    "to_dict",
+    "from_dict",
 ]
 
 
@@ -189,3 +191,39 @@ def from_legacy(sigma_kl: float, l_kl: float) -> Exponential:
     reproduces it exactly for regression comparisons.
     """
     return Exponential(sigma=sigma_kl, length_scale=2.0 * l_kl**2)
+
+
+def to_dict(cov: Covariance) -> dict:
+    """JSON-serializable description of a covariance model (for files).
+
+    Models defined by Python functions (``Isotropic``, ``Callable``) are described by
+    their type and numeric parameters only, with ``"restorable": False``.
+    """
+    from dataclasses import fields as _fields
+
+    params, restorable = {}, True
+    for f in _fields(cov):
+        if not f.init:
+            continue
+        v = getattr(cov, f.name)
+        if callable(v):
+            restorable = False
+            continue
+        params[f.name] = np.asarray(v, dtype=float).tolist() if np.ndim(v) else (
+            v.item() if isinstance(v, np.generic) else v)
+    return {"type": type(cov).__name__, "params": params, "restorable": restorable}
+
+
+def from_dict(d: dict) -> Covariance:
+    """Inverse of :func:`to_dict` for the built-in models."""
+    if not d.get("restorable", True):
+        raise ValueError(f"a {d['type']} covariance is defined by a Python function and cannot be restored "
+                         "from a file: pass covariance=... when loading")
+    cls = {c.__name__: c for c in (SquaredExponential, Exponential, Matern32, Matern52, RationalQuadratic)}.get(
+        d["type"])
+    if cls is None:
+        raise ValueError(f"unknown covariance type {d['type']!r}")
+    params = dict(d["params"])
+    if isinstance(params.get("length_scale"), list):
+        params["length_scale"] = tuple(params["length_scale"])
+    return cls(**params)

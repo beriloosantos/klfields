@@ -94,6 +94,7 @@ def save_samples(path, xi, fields=None, *, kl=None, method: str | None = None, s
     Extra keyword arrays are stored as given.
     """
     from . import __version__
+    from .resources import check_disk
 
     payload = {"klfields_version": __version__}
     for name, val in (("xi", xi), ("fields", fields)):
@@ -111,6 +112,7 @@ def save_samples(path, xi, fields=None, *, kl=None, method: str | None = None, s
     if seed is not None:
         payload["seed"] = np.array(seed)
     payload.update({k: np.asarray(v) for k, v in extra.items()})
+    check_disk(sum(np.asarray(v).nbytes for v in payload.values()), path, f"saving samples to {path}")
     np.savez_compressed(path, **payload)
 
 

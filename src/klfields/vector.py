@@ -42,21 +42,53 @@ class VectorKLExpansion:
         a, k = self.pairs[:, 0], self.pairs[:, 1]
         return self.scalar.modes.T[k][:, :, None] * self.V.T[a][:, None, :]
 
-    def sample(self, n_samples: int = 1, *, xi=None, method: str = "mc", mean=0.0, rng=None,
-               return_xi: bool = False):
-        """Realisations of shape (n_samples, n_points, p).
+    def _phi(self, at="nodes") -> np.ndarray:
+        """Scalar mode values (m, K) at ``at``, ordered as the vector modes."""
+        return self.scalar.modes_at(at)[:, self.pairs[:, 1]]
 
-        ``xi``, ``method`` and ``return_xi`` as in :meth:`KLExpansion.sample`.
+    def pointwise_variance(self, at="nodes") -> np.ndarray:
+        """Variance of each component of the truncated field, shape (m, p)."""
+        w = np.square(self.V[:, self.pairs[:, 0]]) * self.eigenvalues  # (p, K)
+        return np.square(self._phi(at)) @ w.T
+
+    def target_variance(self, at="nodes") -> np.ndarray:
+        """Untruncated variance of each component, ``B_cc C(x, x)``, shape (m, p)."""
+        return self.scalar.target_variance(at)[:, None] * np.diag(self.B)[None, :]
+
+    def sample(self, n_samples: int = 1, *, xi=None, method: str = "mc", mean=0.0, rng=None,
+               return_xi: bool = False, at="nodes", rescale: bool = False, check_memory: bool = True):
+        """Realisations of shape (n_samples, m, p).
+
+        ``xi``, ``method``, ``return_xi``, ``at``, ``rescale`` and ``check_memory`` as in
+        :meth:`KLExpansion.sample`.
         """
+        from .resources import check_memory as _check, estimate_memory
         from .sampling import resolve_germs
 
+        phi = self._phi(at)  # (m, K)
+        ns = n_samples if xi is None else np.atleast_2d(xi).shape[0]
+        if check_memory:
+            _check(estimate_memory(ns, phi.shape[0], self.n_modes, self.n_components)["required"],
+                   f"sampling {ns} vector fields")
         xi = resolve_germs(xi, n_samples, self.n_modes, method, rng)
-        a, k = self.pairs[:, 0], self.pairs[:, 1]
-        phi = self.scalar.modes[:, k]  # (n, K)
         coef = xi * np.sqrt(self.eigenvalues)  # (s, K)
-        # sum_K coef[s,K] phi[n,K] V[:, a_K]
-        fields = mean + np.einsum("sK,nK,pK->snp", coef, phi, self.V[:, a])
+        # sum_K coef[s,K] phi[m,K] V[:, a_K]
+        fluct = np.einsum("sK,mK,pK->smp", coef, phi, self.V[:, self.pairs[:, 0]])
+        if rescale:
+            fluct *= np.sqrt(self.target_variance(at) / np.maximum(self.pointwise_variance(at), 1e-300))
+        fields = mean + fluct
         return (fields, xi) if return_xi else fields
+
+    def save(self, path: str) -> None:
+        """Save the scalar expansion, ``B`` and the number of modes (``.npz``)."""
+        np.savez_compressed(path, B=self.B, n_modes=self.n_modes, **self.scalar._payload("scalar__"))
+
+    @classmethod
+    def load(cls, path: str, covariance=None) -> "VectorKLExpansion":
+        """Read :meth:`save` files; ``covariance`` as in :meth:`KLExpansion.load`."""
+        with np.load(path) as z:
+            scalar = KLExpansion._from_payload(z, covariance, prefix="scalar__")
+            return vector_kl(scalar, z["B"], int(z["n_modes"]))
 
 
 def vector_kl(scalar: KLExpansion, B: np.ndarray, n_modes: int | None = None) -> VectorKLExpansion:

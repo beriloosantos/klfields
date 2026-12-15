@@ -16,7 +16,7 @@ from .gpu import HAS_GPU
 HAS_CPP = _cpu is not None
 HAS_CUDA = HAS_GPU  # backwards-compatible name
 
-__all__ = ["available", "default_backend", "CovarianceOperator", "HAS_CPP", "HAS_CUDA"]
+__all__ = ["available", "default_backend", "CovarianceOperator", "covariance_matrix", "HAS_CPP", "HAS_CUDA"]
 
 
 def available() -> list[str]:
@@ -99,3 +99,27 @@ class CovarianceOperator:
         if self.backend != "numpy" and HAS_CPP:
             return _cpu.cross(self.cov.scale_points(other), self._scaled, *self._args)
         return self.cov(other, self.points)
+
+
+def covariance_matrix(points, covariance: Covariance, other=None, *, backend: str | None = None,
+                      precision: str = "double", check_memory: bool = True) -> np.ndarray:
+    """Dense covariance matrix ``C(x_i, y_j)`` with the compiled backends.
+
+    ``points`` (and ``other``) are point arrays ``(n, dim)`` or meshes; without
+    ``other`` the result is the ``(n, n)`` matrix ``Q`` of the KL problem, otherwise
+    the ``(n, m)`` cross-covariance. The matrix is dense, ``8 n m`` bytes: for large
+    meshes prefer the matrix-free solver, which never forms it (a warning is emitted,
+    without stopping, when it is predicted not to fit in memory).
+    """
+    from .resources import check_memory as _check
+
+    pts = getattr(points, "points", points)
+    oth = None if other is None else getattr(other, "points", other)
+    n = np.shape(pts)[0]
+    m = n if oth is None else np.shape(oth)[0]
+    if check_memory:
+        _check(8 * n * m, f"a dense {n} x {m} covariance matrix")
+    op = CovarianceOperator(covariance, pts, backend, precision)
+    if oth is None:
+        return op.dense()
+    return np.ascontiguousarray(op.cross(oth).T)

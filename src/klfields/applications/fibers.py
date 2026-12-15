@@ -94,7 +94,7 @@ def perturb_frame(f, s, n=None, *, angles: dict):
 
 
 def sample_frame_angles(kl, axes=("n",), n_samples: int = 1, *, xi=None, method: str = "mc", rng=None,
-                        return_xi: bool = False):
+                        return_xi: bool = False, at="nodes", rescale: bool = False):
     """Independent KL angle fields per axis.
 
     * ``kl`` a single :class:`~klfields.KLExpansion` -> **isotropic**: same
@@ -108,7 +108,9 @@ def sample_frame_angles(kl, axes=("n",), n_samples: int = 1, *, xi=None, method:
     The germs of all axes are drawn together with ``method`` (one point set of
     dimension sum of n_modes, so quasi-random designs stay balanced across axes), or
     given as ``xi = {axis: (n_samples, n_modes)}``. With ``return_xi=True`` the result
-    is ``(angles, xi)`` with ``xi`` in the same dict form.
+    is ``(angles, xi)`` with ``xi`` in the same dict form. ``at`` and ``rescale`` as
+    in :meth:`klfields.KLExpansion.sample`; ``at="cells"`` gives one angle per cell,
+    for fibers stored per element.
     """
     from ..sampling import draw_germs
 
@@ -124,7 +126,7 @@ def sample_frame_angles(kl, axes=("n",), n_samples: int = 1, *, xi=None, method:
         xi = dict(zip(axes, np.split(joint, np.cumsum(sizes)[:-1], axis=1)))
     elif set(xi) != set(axes):
         raise ValueError(f"xi must have one entry per axis {axes}, got {tuple(xi)}")
-    out = {ax: kls[ax].sample(xi=xi[ax]) for ax in axes}
+    out = {ax: kls[ax].sample(xi=xi[ax], at=at, rescale=rescale) for ax in axes}
     return (out, xi) if return_xi else out
 
 
