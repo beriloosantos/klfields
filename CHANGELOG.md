@@ -22,7 +22,8 @@ All notable changes to klfields are listed here. The format follows
   `sample(..., rescale=True)` to match the model variance exactly.
 - `kl.save` stores the covariance model and the cells; `KLExpansion.load(path)` needs no
   covariance for the built-in models and warns when a given one differs.
-  `VectorKLExpansion.save`/`load`.
+  `VectorKLExpansion.save`/`load`. `save(path, cells=False)` leaves out the cells.
+- `benchmarks/bench_storage.py`: storing Q versus storing the expansion and recomputing Q.
 - Memory and disk checks: `sample`, `vector sample` and `covariance_matrix` warn with
   `KLFieldsResourceWarning` when the output may not fit in memory, `save_samples` when
   the file may not fit on disk; the run continues. `kf.estimate_memory`.

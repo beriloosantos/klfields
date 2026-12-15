@@ -173,13 +173,13 @@ class KLExpansion:
         return out / self.eigenvalues
 
     # -- files ----------------------------------------------------------------------------
-    def _payload(self, prefix: str = "") -> dict:
+    def _payload(self, prefix: str = "", cells: bool = True) -> dict:
         from .covariance import to_dict
 
         M = self.mass
         payload = dict(eigenvalues=self.eigenvalues, modes=self.modes, points=self.points,
                        total_variance=self.total_variance, covariance=np.array(json.dumps(to_dict(self.covariance))))
-        if self.cells is not None:
+        if cells and self.cells is not None:
             payload["cells"] = self.cells
         if sparse.issparse(M):
             M = M.tocsr()
@@ -211,9 +211,16 @@ class KLExpansion:
         return cls(g("eigenvalues"), g("modes"), g("points"), M, covariance, float(g("total_variance")),
                    cells=cells)
 
-    def save(self, path: str) -> None:
-        """Save eigenpairs, points, mass matrix, cells and covariance model (``.npz``)."""
-        np.savez_compressed(path, **self._payload())
+    def save(self, path: str, cells: bool = True) -> None:
+        """Save eigenpairs, points, mass matrix, cells and covariance model (``.npz``).
+
+        The file grows linearly with the mesh; the covariance matrix is never stored
+        (it is recomputed from the points and the covariance model when needed).
+        ``cells=False`` leaves out the connectivity, which for tetrahedral meshes takes
+        about as much space as 20 modes; ``sample(at="cells")`` then needs ``kl.cells``
+        to be set again after loading.
+        """
+        np.savez_compressed(path, **self._payload(cells=cells))
 
     @classmethod
     def load(cls, path: str, covariance: Covariance | None = None) -> "KLExpansion":

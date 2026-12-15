@@ -79,9 +79,10 @@ class VectorKLExpansion:
         fields = mean + fluct
         return (fields, xi) if return_xi else fields
 
-    def save(self, path: str) -> None:
-        """Save the scalar expansion, ``B`` and the number of modes (``.npz``)."""
-        np.savez_compressed(path, B=self.B, n_modes=self.n_modes, **self.scalar._payload("scalar__"))
+    def save(self, path: str, cells: bool = True) -> None:
+        """Save the scalar expansion, ``B`` and the number of modes (``.npz``); ``cells``
+        as in :meth:`KLExpansion.save`."""
+        np.savez_compressed(path, B=self.B, n_modes=self.n_modes, **self.scalar._payload("scalar__", cells=cells))
 
     @classmethod
     def load(cls, path: str, covariance=None) -> "VectorKLExpansion":

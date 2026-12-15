@@ -106,7 +106,11 @@ beforehand, e.g. to choose a batch size (the saved germs make each batch reprodu
 
 - `kl.save` stores the covariance model with the expansion, so `KLExpansion.load(path)`
   needs no arguments (kernels defined by Python functions must be passed again);
-  `VectorKLExpansion.save`/`load` do the same for vector fields.
+  `VectorKLExpansion.save`/`load` do the same for vector fields. The file grows linearly
+  with the mesh (about 200 bytes per node for a tetrahedral mesh and 20 modes, compressed);
+  `save(path, cells=False)` leaves out the connectivity. The covariance matrix is never
+  stored: recomputing it from the stored points and covariance model is faster than reading
+  it from disk (`benchmarks/bench_storage.py`).
 - `kf.covariance_matrix(mesh, cov)` returns the dense `Q` (or the cross-covariance with
   `other=` points) with the compiled backends. It needs `8 n^2` bytes; the solver never
   forms it in matrix-free mode.

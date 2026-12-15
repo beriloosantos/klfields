@@ -213,3 +213,19 @@ def test_calibrate_vectorized_transform_prior_multiobjective(kl, truth):
     assert np.all(p.xl == -2.0) and np.all(p.xu == 2.0)
     with pytest.raises(ValueError, match="objectives"):
         KLInverseProblem(kl, lambda f: [1.0, 2.0])._evaluate(np.zeros((1, kl.n_modes)), {})
+
+
+def test_save_without_cells(kl, tmp_path):
+    kl.save(tmp_path / "with.npz")
+    kl.save(tmp_path / "without.npz", cells=False)
+    back = kf.KLExpansion.load(tmp_path / "without.npz")
+    assert back.cells is None
+    assert (tmp_path / "without.npz").stat().st_size < (tmp_path / "with.npz").stat().st_size
+    np.testing.assert_allclose(back.sample(xi=np.ones(kl.n_modes)), kl.sample(xi=np.ones(kl.n_modes)))
+    with pytest.raises(ValueError, match="cells"):
+        back.sample(1, at="cells")
+    back.cells = kl.cells  # set again after loading
+    assert back.sample(1, rng=0, at="cells").shape == (1, kl.cells.shape[0])
+    vkl = kf.vector_kl(kl, np.eye(2))
+    vkl.save(tmp_path / "v.npz", cells=False)
+    assert kf.VectorKLExpansion.load(tmp_path / "v.npz").scalar.cells is None
