@@ -18,7 +18,9 @@
 # 1. build a mesh and pick a covariance;
 # 2. compute the eigenpairs with `kf.solve`;
 # 3. look at the eigenvalue decay and the captured variance;
-# 4. draw realizations with `kl.sample`, and build one by hand to see that it is just the sum above.
+# 4. draw realizations with `kl.sample`, and build one by hand to see that it is just the sum above;
+# 5. choose the sampling method of the germs $\xi$ (Monte Carlo, Latin hypercube, Sobol', Halton) and save
+#    them with the realizations.
 
 # %%
 import matplotlib.pyplot as plt
@@ -144,14 +146,55 @@ ax.legend(frameon=False)
 plt.show()
 
 # %% [markdown]
-# ## Save and reload
+# ## 6. Sampling methods and saving the germs
 #
-# `kl.save("file.npz")` stores eigenvalues, modes, points and the mass matrix; `KLExpansion.load` reads them back.
+# The germs $\xi$ (the KL coefficients) are drawn with `method="mc"` (default), `"lhs"` (Latin hypercube),
+# `"sobol"` or `"halton"` (scrambled quasi-random sequences mapped to normals). Stratified and quasi-random
+# germs fill the space more evenly, so statistics converge faster. Below, the variance of the field average
+# over the domain is estimated with each method and compared with its exact value,
+# $\sum_i \lambda_i \bar{\phi}_i^2$, where $\bar{\phi}_i$ is the domain average of mode $i$.
+
+# %%
+w = kl.mass @ np.ones(kl.points.shape[0])          # quadrature weights of the P1 mass matrix
+avg = (w @ kl.modes) / w.sum()                     # domain average of each mode
+exact = np.sum(kl.eigenvalues * avg**2)
+ns = 2 ** np.arange(4, 12)
+fig, ax = plt.subplots(figsize=(8, 3.2))
+for method in kf.sampling.METHODS:
+    err = [np.mean([abs((kl.sample(n, method=method, rng=s) @ w / w.sum()).var() - exact) / exact
+                    for s in range(20)]) for n in ns]
+    ax.loglog(ns, err, "o-", lw=1.4, label=method)
+ax.loglog(ns, 2 * ns**-0.5, "k:", lw=1, label=r"$n^{-1/2}$")
+ax.set_xlabel("number of samples")
+ax.set_ylabel("relative error of the variance")
+ax.legend(frameon=False, ncol=5)
+plt.show()
+
+# %% [markdown]
+# For a later analysis (sensitivity indices per KL mode, surrogates, re-running one realization), keep the
+# germs matched with the realizations: `return_xi=True` returns them, and `kf.save_samples` stores the germs,
+# the fields, the eigenvalues, the method and the seed in one `.npz` file. Row `i` of `xi` generated
+# realization `i`, so the germs alone rebuild the fields.
 
 # %%
 import os
 import tempfile
 
+fields, xi = kl.sample(64, method="sobol", rng=0, return_xi=True)
+print("fields", fields.shape, " germs", xi.shape)
+run = os.path.join(tempfile.mkdtemp(), "run1.npz")
+kf.save_samples(run, xi, fields, kl=kl, method="sobol", seed=0)
+z = kf.load_samples(run)
+print("stored:", sorted(z))
+print("germs rebuild the fields:", np.allclose(kl.sample(xi=z["xi"]), fields))
+print("realization 10 from its germ:", np.allclose(kl.sample(xi=z["xi"][10])[0], fields[10]))
+
+# %% [markdown]
+# ## Save and reload
+#
+# `kl.save("file.npz")` stores eigenvalues, modes, points and the mass matrix; `KLExpansion.load` reads them back.
+
+# %%
 path = os.path.join(tempfile.mkdtemp(), "kl_1d.npz")
 kl.save(path)
 kl2 = kf.KLExpansion.load(path, cov)

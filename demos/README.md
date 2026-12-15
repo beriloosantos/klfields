@@ -6,7 +6,7 @@ notebooks with `python demos/build_notebooks.py`.
 
 | demo | what you learn | run time* |
 |---|---|---|
-| [01_quickstart](01_quickstart.ipynb) | mesh, covariance, `kf.solve`, eigenvalue decay, `variance_fraction`, `truncate`, `sample`, building a realization by hand, save/load | seconds |
+| [01_quickstart](01_quickstart.ipynb) | mesh, covariance, `kf.solve`, eigenvalue decay, `variance_fraction`, `truncate`, `sample`, building a realization by hand, sampling methods (`mc`, `lhs`, `sobol`, `halton`), saving the germs with `save_samples`, save/load | seconds |
 | [02_covariances](02_covariances.ipynb) | squared exponential, Matérn, exponential, rational quadratic; correlation length; 2D anisotropy; user kernels with `Isotropic` and `Callable` (non-stationary); `from_legacy` | < 1 min |
 | [03_meshes_and_solvers](03_meshes_and_solvers.ipynb) | built-in and file meshes (3D left ventricle), consistent/lumped/external mass matrices, `eigh`/`lanczos`/`block`, matrix-free memory, Nyström `evaluate_modes` | ~1 min |
 | [04_gpu](04_gpu.ipynb) | `backend="cuda"`, double vs mixed precision, accuracy check (skipped without a GPU) | < 1 min |

@@ -1,6 +1,6 @@
 """klfields: Karhunen-Loeve expansion of random fields on finite element meshes."""
 
-from . import covariance, mesh
+from . import covariance, mesh, sampling
 from .backends import HAS_CPP, HAS_CUDA, available
 from .covariance import (
     Callable, Exponential, Isotropic, Matern32, Matern52, RationalQuadratic, SquaredExponential, from_legacy,
@@ -17,5 +17,5 @@ __all__ = [
     "SquaredExponential", "Exponential", "Matern32", "Matern52", "RationalQuadratic", "Isotropic",
     "Callable", "from_legacy",
     "draw_germs", "save_samples", "load_samples",
-    "available", "HAS_CPP", "HAS_CUDA", "covariance", "mesh",
+    "available", "HAS_CPP", "HAS_CUDA", "covariance", "mesh", "sampling",
 ]
