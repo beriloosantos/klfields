@@ -34,7 +34,7 @@ except ImportError:  # pragma: no cover
 
 __all__ = ["HAS_GPU", "GpuCovariance", "device_info"]
 
-_HEADER = (Path(__file__).parent / "_core" / "kernels.hpp").read_text()
+_HEADER = (Path(__file__).parent / "_core" / "kernels.hpp").read_text(encoding="utf-8")
 
 # One thread per output row i and right-hand side; points j streamed through
 # shared memory tiles. X, Y row-major (n, m).

@@ -12,18 +12,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: OpenMP runtime (macOS)
+        if: runner.os == 'macOS'
+        run: brew install libomp
       - name: Install (builds the C++/OpenMP backend)
+        shell: bash
         run: |
           python -m pip install --upgrade pip
           pip install scikit-build-core pybind11 numpy scipy
           pip install ".[test]" --no-build-isolation
+      - name: Check that OpenMP is enabled
+        run: python -c "from klfields import _cpu; n = _cpu.max_threads(); print('OpenMP threads:', n); assert n > 1, 'built without OpenMP'"
       - name: Run tests
         run: |
           python -m pytest -q

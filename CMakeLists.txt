@@ -10,6 +10,21 @@ endif()
 find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
 find_package(pybind11 CONFIG REQUIRED)
 find_package(OpenMP)
+# Apple Clang has no OpenMP of its own: use Homebrew's libomp (brew install libomp)
+if(APPLE AND NOT OpenMP_CXX_FOUND)
+  execute_process(COMMAND brew --prefix libomp OUTPUT_VARIABLE _libomp
+                  OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+  if(_libomp AND EXISTS "${_libomp}/lib/libomp.dylib")
+    set(OpenMP_CXX_FLAGS "-Xpreprocessor -fopenmp -I${_libomp}/include")
+    set(OpenMP_CXX_LIB_NAMES "omp")
+    set(OpenMP_omp_LIBRARY "${_libomp}/lib/libomp.dylib")
+    find_package(OpenMP)
+  endif()
+endif()
+if(NOT OpenMP_CXX_FOUND)
+  message(WARNING "OpenMP not found: the C++ backend will run on a single thread. "
+                  "On macOS, install it with 'brew install libomp'.")
+endif()
 
 # --- CPU backend (always built) ---------------------------------------------
 pybind11_add_module(_cpu ${CMAKE_CURRENT_SOURCE_DIR}/src/klfields/_core/cpu.cpp)

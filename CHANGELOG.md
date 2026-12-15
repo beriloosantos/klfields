@@ -6,6 +6,16 @@ All notable changes to klfields are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Prebuilt wheels for Windows (x86_64) and macOS (Apple Silicon), with the OpenMP
+  runtime bundled (MSVC `vcomp140.dll`, Homebrew `libomp`); CI tests on Linux,
+  Windows and macOS.
+
+### Fixed
+- CMake finds Homebrew's libomp on macOS and warns when OpenMP is missing instead of
+  silently building a single-threaded extension.
+- The GPU kernel header is read as UTF-8 regardless of the system code page.
+
 ## [0.1.0] - 2026-12-10
 
 First public release, archived on Zenodo: https://doi.org/10.5281/zenodo.25072737

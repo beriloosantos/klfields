@@ -43,7 +43,7 @@ Versions follow semantic versioning. To release `X.Y.Z`:
 4. Publish a GitHub release from the tag, with the CHANGELOG entry as description.
 
 Publishing the release archives it on Zenodo (new version DOI) and runs
-`.github/workflows/release.yml`, which builds the sdist and Linux wheels, tests them,
+`.github/workflows/release.yml`, which builds the sdist and wheels for Linux, Windows and macOS, tests them,
 and uploads to TestPyPI and then PyPI.
 
 ## Code of conduct

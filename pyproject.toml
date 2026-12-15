@@ -14,6 +14,9 @@ keywords = ["Karhunen-Loeve", "random fields", "uncertainty quantification", "fi
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: C++",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: MacOS",
   "Topic :: Scientific/Engineering :: Mathematics",
   "Intended Audience :: Science/Research",
 ]
@@ -27,7 +30,7 @@ Changelog = "https://github.com/beriloosantos/klfields/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 io = ["meshio>=5"]
-cuda = ["cupy-cuda12x>=13"]
+cuda = ["cupy-cuda12x>=13; sys_platform != 'darwin'"]
 test = ["pytest>=7", "meshio>=5"]
 demos = ["matplotlib>=3.6", "meshio>=5", "nbformat", "nbclient", "ipykernel"]
 

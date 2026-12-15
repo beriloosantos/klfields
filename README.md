@@ -13,7 +13,7 @@ backend, and matrix-free solvers whose memory grows linearly with mesh size.
 ## Install
 
 ```bash
-pip install klfields                       # CPU (C++/OpenMP)
+pip install klfields                       # CPU (C++/OpenMP); Linux, Windows, macOS (Apple Silicon)
 pip install "klfields[cuda]"               # + GPU backend (CuPy, no CUDA toolkit needed)
 pip install "klfields[io]"                 # + mesh files through meshio
 ```
