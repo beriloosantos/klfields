@@ -42,16 +42,21 @@ class VectorKLExpansion:
         a, k = self.pairs[:, 0], self.pairs[:, 1]
         return self.scalar.modes.T[k][:, :, None] * self.V.T[a][:, None, :]
 
-    def sample(self, n_samples: int = 1, *, xi=None, mean=0.0, rng=None) -> np.ndarray:
-        """Realisations of shape (n_samples, n_points, p)."""
-        if xi is None:
-            xi = np.random.default_rng(rng).standard_normal((n_samples, self.n_modes))
-        xi = np.atleast_2d(xi)
+    def sample(self, n_samples: int = 1, *, xi=None, method: str = "mc", mean=0.0, rng=None,
+               return_xi: bool = False):
+        """Realisations of shape (n_samples, n_points, p).
+
+        ``xi``, ``method`` and ``return_xi`` as in :meth:`KLExpansion.sample`.
+        """
+        from .sampling import resolve_germs
+
+        xi = resolve_germs(xi, n_samples, self.n_modes, method, rng)
         a, k = self.pairs[:, 0], self.pairs[:, 1]
         phi = self.scalar.modes[:, k]  # (n, K)
         coef = xi * np.sqrt(self.eigenvalues)  # (s, K)
         # sum_K coef[s,K] phi[n,K] V[:, a_K]
-        return mean + np.einsum("sK,nK,pK->snp", coef, phi, self.V[:, a])
+        fields = mean + np.einsum("sK,nK,pK->snp", coef, phi, self.V[:, a])
+        return (fields, xi) if return_xi else fields
 
 
 def vector_kl(scalar: KLExpansion, B: np.ndarray, n_modes: int | None = None) -> VectorKLExpansion:

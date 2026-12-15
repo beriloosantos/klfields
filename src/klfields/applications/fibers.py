@@ -93,7 +93,8 @@ def perturb_frame(f, s, n=None, *, angles: dict):
     return f, s, n
 
 
-def sample_frame_angles(kl, axes=("n",), n_samples: int = 1, *, rng=None) -> dict:
+def sample_frame_angles(kl, axes=("n",), n_samples: int = 1, *, xi=None, method: str = "mc", rng=None,
+                        return_xi: bool = False):
     """Independent KL angle fields per axis.
 
     * ``kl`` a single :class:`~klfields.KLExpansion` -> **isotropic**: same
@@ -103,17 +104,28 @@ def sample_frame_angles(kl, axes=("n",), n_samples: int = 1, *, rng=None) -> dic
 
     Returns ``{axis: (n_samples, n_points)}``; feed sample ``i`` to
     :func:`perturb_frame` as ``{ax: out[ax][i] for ax in out}``.
+
+    The germs of all axes are drawn together with ``method`` (one point set of
+    dimension sum of n_modes, so quasi-random designs stay balanced across axes), or
+    given as ``xi = {axis: (n_samples, n_modes)}``. With ``return_xi=True`` the result
+    is ``(angles, xi)`` with ``xi`` in the same dict form.
     """
-    rng = np.random.default_rng(rng)
+    from ..sampling import draw_germs
+
     if isinstance(kl, dict):
         axes = tuple(kl)
-    out = {}
     for ax in axes:
         if ax not in _AXES:
             raise ValueError(f"unknown axis {ax!r}")
-        k = kl[ax] if isinstance(kl, dict) else kl
-        out[ax] = k.sample(n_samples, rng=rng)
-    return out
+    kls = {ax: (kl[ax] if isinstance(kl, dict) else kl) for ax in axes}
+    if xi is None:
+        sizes = [kls[ax].n_modes for ax in axes]
+        joint = draw_germs(n_samples, sum(sizes), method, rng=rng)
+        xi = dict(zip(axes, np.split(joint, np.cumsum(sizes)[:-1], axis=1)))
+    elif set(xi) != set(axes):
+        raise ValueError(f"xi must have one entry per axis {axes}, got {tuple(xi)}")
+    out = {ax: kls[ax].sample(xi=xi[ax]) for ax in axes}
+    return (out, xi) if return_xi else out
 
 
 def helix_angle(f, e_circ, e_long) -> np.ndarray:

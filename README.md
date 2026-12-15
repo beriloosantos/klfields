@@ -51,6 +51,25 @@ vkl = kf.vector_kl(unit, B=[[1.0, 0.3, 0.0], [0.3, 1.0, 0.0], [0.0, 0.0, 0.5]])
 u = vkl.sample(10)                                      # (10, n_points, 3)
 ```
 
+### Sampling and saving the germs
+
+Every `sample` method draws the standard normal germs (the KL coefficients) with
+`method="mc"` (default), `"lhs"`, `"sobol"` or `"halton"`, or takes them as `xi=...`
+(e.g. quadrature points for polynomial chaos). `return_xi=True` returns them with the
+fields, and `kf.save_samples` stores both, so row `i` of `xi` always matches
+realization `i`:
+
+```python
+fields, xi = kl.sample(256, method="sobol", rng=0, return_xi=True)  # xi: (256, n_modes)
+kf.save_samples("run1.npz", xi, fields, kl=kl, method="sobol", seed=0)
+
+z = kf.load_samples("run1.npz")               # dict: xi, fields, eigenvalues, method, seed, ...
+same = kl.sample(xi=z["xi"])                  # the germs alone rebuild the fields
+```
+
+The same options exist in `vector_kl(...).sample`, `lognormal_permeability` and
+`sample_frame_angles` (one germ array per axis, drawn as a single joint design).
+
 Tutorials (scripts and Jupyter notebooks): see [`demos/`](demos/README.md).
 
 No FEniCS needed: `klfields.fem` has P1 stiffness/gradients/Laplace solves, and

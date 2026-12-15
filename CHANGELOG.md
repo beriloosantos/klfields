@@ -7,9 +7,22 @@ All notable changes to klfields are listed here. The format follows
 ## [Unreleased]
 
 ### Added
+- Sampling methods for the germs: `method="mc"` (default), `"lhs"`, `"sobol"` and
+  `"halton"` in `KLExpansion.sample`, `VectorKLExpansion.sample`,
+  `lognormal_permeability` and `sample_frame_angles` (new module `klfields.sampling`,
+  `kf.draw_germs`).
+- `return_xi=True` returns the germs with the fields; `kf.save_samples` and
+  `kf.load_samples` store and read germs, fields, eigenvalues, method and seed in one
+  `.npz` file.
+- `sample_frame_angles` accepts the germs per axis (`xi={"f": ..., "s": ...}`).
 - Prebuilt wheels for Windows (x86_64) and macOS (Apple Silicon), with the OpenMP
   runtime bundled (MSVC `vcomp140.dll`, Homebrew `libomp`); CI tests on Linux,
   Windows and macOS.
+
+### Changed
+- `sample_frame_angles` draws the germs of all axes as one joint design: with two or
+  more axes, the same seed gives different angles than in 0.1.0 (single-axis calls
+  and every other `sample` method with the default `method="mc"` are unchanged).
 
 ### Fixed
 - CMake finds Homebrew's libomp on macOS and warns when OpenMP is missing instead of

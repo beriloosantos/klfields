@@ -71,17 +71,20 @@ class KLExpansion:
             self.mass, self.covariance, self.total_variance, dict(self.info),
         )
 
-    def sample(self, n_samples: int = 1, *, xi: np.ndarray | None = None, mean=0.0, rng=None) -> np.ndarray:
+    def sample(self, n_samples: int = 1, *, xi: np.ndarray | None = None, method: str = "mc", mean=0.0,
+               rng=None, return_xi: bool = False):
         """Realisations at the nodes, shape ``(n_samples, n_points)``.
 
-        ``xi`` (n_samples, n_modes) lets you pass your own germ, e.g. quadrature
-        or Sobol points for PCE / stochastic collocation.
+        The germs are drawn with ``method`` ("mc", "lhs", "sobol" or "halton", see
+        :func:`klfields.sampling.draw_germs`), or given as ``xi`` (n_samples, n_modes),
+        e.g. quadrature points for polynomial chaos. With ``return_xi=True`` the result
+        is ``(fields, xi)``: row ``i`` of ``xi`` generated realisation ``i``.
         """
-        if xi is None:
-            rng = np.random.default_rng(rng)
-            xi = rng.standard_normal((n_samples, self.n_modes))
-        xi = np.atleast_2d(xi)
-        return mean + (xi * np.sqrt(np.maximum(self.eigenvalues, 0.0))) @ self.modes.T
+        from .sampling import resolve_germs
+
+        xi = resolve_germs(xi, n_samples, self.n_modes, method, rng)
+        fields = mean + (xi * np.sqrt(np.maximum(self.eigenvalues, 0.0))) @ self.modes.T
+        return (fields, xi) if return_xi else fields
 
     def evaluate_modes(self, points: np.ndarray, backend: str | None = None) -> np.ndarray:
         """Nystrom interpolation of the modes at arbitrary points: (m, k).
