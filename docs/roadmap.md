@@ -38,6 +38,10 @@ First step: prototype ES-MDA on the SPE10 example and measure the forward runs a
 
 ## Other items
 
+- macOS wheels for older versions: 0.2.0 wheels are tagged `macosx_26_0_arm64` because
+  Homebrew's libomp targets the runner's macOS. Bundle conda-forge `llvm-openmp` (built for
+  macOS 11) instead, set `MACOSX_DEPLOYMENT_TARGET=11.0`, and upload the extra wheels to the
+  existing release (PyPI accepts new files for an existing version).
 - Batch sampling generator (`iter_samples`) to keep memory bounded for very large runs.
 - Non-stationary covariance models; hierarchical approximations of Q; multi-GPU execution
   (also listed in the paper appendix).
