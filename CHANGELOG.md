@@ -6,6 +6,15 @@ All notable changes to klfields are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Release workflow: PyPI re-runs no longer fail on files already
+  published, and a release whose tag does not match the package version fails clearly.
+- README: version-neutral status line and absolute links, so the PyPI page works.
+
+### Added
+- Demo 06: fibers on a left atrium surface mesh (FiberNet model, downloaded on first use),
+  with in-plane rotations about the surface normal and a VTU file for ParaView.
+
 ## [0.2.0] - 2026-12-15
 
 Archived on Zenodo: https://doi.org/10.5281/zenodo.25267834

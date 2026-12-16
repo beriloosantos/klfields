@@ -31,6 +31,7 @@ Usage
   python benchmarks/bench_scaling.py --preset server --gpu                             # full
   python benchmarks/bench_scaling.py --cases cube --variants cpu_mf --sizes 1e5 \
       --threads 1,2,4,8,16,32,64 --threads-variants ot_spectra                       # OpenTURNS threads
+      (--threads-variants cpu_dense: klfields with stored Q; several variants: comma list)
 """
 
 from __future__ import annotations

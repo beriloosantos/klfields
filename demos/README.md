@@ -11,7 +11,7 @@ notebooks with `python demos/build_notebooks.py`.
 | [03_meshes_and_solvers](03_meshes_and_solvers.ipynb) | built-in and file meshes (3D left ventricle), consistent/lumped/external mass matrices, `eigh`/`lanczos`/`block`, matrix-free memory, Nyström `evaluate_modes` | ~1 min |
 | [04_gpu](04_gpu.ipynb) | `backend="cuda"`, double vs mixed precision, accuracy check (skipped without a GPU) | < 1 min |
 | [05_spe10_permeability](05_spe10_permeability.ipynb) | log-normal permeability on SPE10; **inverse problem**: projecting the SPE10 field on the KL basis, energy vs number of modes and error; Monte Carlo through a Darcy flow model | ~3 min |
-| [06_vector_fields_and_fibers](06_vector_fields_and_fibers.ipynb) | `vector_kl` with correlated components; uncertain cardiac fibres on a left ventricle | ~1 min |
+| [06_vector_fields_and_fibers](06_vector_fields_and_fibers.ipynb) | `vector_kl` with correlated components; uncertain cardiac fibers on a left ventricle and on a left atrium surface mesh | ~1 min |
 
 \*on a laptop (4 cores).
 

@@ -40,3 +40,4 @@ presentation/
 
 # MyoMesh patient meshes (Zenodo 10.5281/zenodo.23950974, downloaded locally)
 data/myomesh/
+data/fibernet/

@@ -8,7 +8,7 @@ backend, and matrix-free solvers whose memory grows linearly with mesh size.
 [![PyPI](https://img.shields.io/pypi/v/klfields.svg)](https://pypi.org/project/klfields/)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25071678.svg)](https://doi.org/10.5281/zenodo.25071678)
 
-> Status: alpha (0.1.0). The API may still change; see [CHANGELOG.md](CHANGELOG.md).
+> Status: alpha (current version in the PyPI badge above). The API may still change; see [CHANGELOG.md](https://github.com/beriloosantos/klfields/blob/main/CHANGELOG.md).
 
 ## Install
 
@@ -155,9 +155,9 @@ res = calibrate(kl, partial(misfit, observed=data), n_workers=8, n_gen=200, seed
 ```
 
 This is an integration with pymoo; built-in solvers that exploit the KL structure are planned
-(see [`docs/roadmap.md`](docs/roadmap.md)).
+(see [`docs/roadmap.md`](https://github.com/beriloosantos/klfields/blob/main/docs/roadmap.md)).
 
-Tutorials (scripts and Jupyter notebooks): see [`demos/`](demos/README.md).
+Tutorials (scripts and Jupyter notebooks): see [`demos/`](https://github.com/beriloosantos/klfields/blob/main/demos/README.md).
 
 No FEniCS needed: `klfields.fem` has P1 stiffness/gradients/Laplace solves, and
 `klfields.applications.lv` builds LV meshes and rule-based fibers
@@ -168,7 +168,7 @@ passed directly: `kf.solve(points, cov, k, mass=M)`.
 
 ## Architecture
 
-![klfields architecture](docs/images/architecture.png)
+![klfields architecture](https://github.com/beriloosantos/klfields/raw/main/docs/images/architecture.png)
 
 `klfields.solve` combines the mesh tools, a covariance model and an eigensolver. All
 three reach the covariance only through `CovarianceOperator` (dense assembly, the
@@ -265,16 +265,16 @@ Previous work of the authors
   be 80 GB (about 100 s to read here), at 10^6 nodes 8 TB; the saved expansion stays at
   about 200 bytes per node. Script: `benchmarks/bench_storage.py`.
 
-Scripts and instructions: [`benchmarks/`](benchmarks/) and
-[`benchmarks/server/README.md`](benchmarks/server/README.md).
+Scripts and instructions: [`benchmarks/`](https://github.com/beriloosantos/klfields/tree/main/benchmarks) and
+[`benchmarks/server/README.md`](https://github.com/beriloosantos/klfields/blob/main/benchmarks/server/README.md).
 
 ## Project history
 
 klfields replaces earlier research scripts used for permeability fields in porous
 media and fiber uncertainty in cardiac models. The Python scripts are kept in
-[`legacy/`](legacy/README.md), together with the first parallel versions (C with
+[`legacy/`](https://github.com/beriloosantos/klfields/blob/main/legacy/README.md), together with the first parallel versions (C with
 OpenMP/MPI, and CUDA) from a course project, in
-[`legacy/solution_parallel/`](legacy/solution_parallel).
+[`legacy/solution_parallel/`](https://github.com/beriloosantos/klfields/tree/main/legacy/solution_parallel).
 
 ## Citing
 
@@ -286,14 +286,14 @@ If you use klfields, please cite the archived software:
 
 This DOI always points to the latest version; each release also has its own DOI
 on the Zenodo page. GitHub's "Cite this repository" button gives the same
-reference in BibTeX and APA (from [CITATION.cff](CITATION.cff)).
+reference in BibTeX and APA (from [CITATION.cff](https://github.com/beriloosantos/klfields/blob/main/CITATION.cff)).
 
 ## Contributing and support
 
 Bug reports, questions and feature requests: open an
 [issue](https://github.com/beriloosantos/klfields/issues). Pull requests are
-welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+welcome; see [CONTRIBUTING.md](https://github.com/beriloosantos/klfields/blob/main/CONTRIBUTING.md).
 
 ## License
 
-MIT, see [LICENSE.txt](LICENSE.txt).
+MIT, see [LICENSE.txt](https://github.com/beriloosantos/klfields/blob/main/LICENSE.txt).

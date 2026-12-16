@@ -114,7 +114,8 @@ def fig_scaling(path, out):
     if strong:
         ax = axs[-1]
         styles = {"cpu_mf": SCALING["cpu_mf"] | dict(label="klfields, matrix-free"),
-                  "ot_spectra": STYLE[("openturns", "spectra")] | dict(label="OpenTURNS, Spectra")}
+                  "cpu_dense": SCALING["cpu_dense"] | dict(label="klfields, stored Q"),
+                  "ot_spectra": STYLE[("openturns", "spectra")] | dict(label="OpenTURNS, Spectra (stored Q)")}
         th = np.array(sorted({r["threads"] for r in strong}))
         for v, st in styles.items():
             rr = sorted((r for r in strong if r["variant"] == v), key=lambda r: r["threads"])
