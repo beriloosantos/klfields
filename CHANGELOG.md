@@ -31,7 +31,8 @@ All notable changes to klfields are listed here. The format follows
 - `io.write_vtu` writes cell data and vector fields.
 - `klfields.inverse` (extra `[inverse]`): `KLInverseProblem` and `calibrate`, pymoo
   problems on the KL germs with bounds, optional Gaussian prior, transforms and several
-  objectives.
+  objectives; parallel misfit evaluation with `n_workers=` (processes or threads) or any
+  pymoo runner (`runner=`).
 - Prebuilt wheels for Windows (x86_64) and macOS (Apple Silicon), with the OpenMP
   runtime bundled (MSVC `vcomp140.dll`, Homebrew `libomp`); CI tests on Linux,
   Windows and macOS.

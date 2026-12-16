@@ -13,6 +13,19 @@ under the Gaussian prior of the KL expansion; it also regularizes the poorly inf
 high-order modes. The bounds ``[-bound, bound]`` (default 4, i.e. four standard deviations
 of the prior) keep the search in the region where the prior has mass.
 
+Parallel evaluation: the fields of a population are built in the main process (one
+matrix product), and only the misfit calls, which usually run the forward model, are
+distributed. ``runner=`` accepts any pymoo runner (``StarmapParallelization``,
+``JoblibParallelization``, ``DaskParallelization``, ``RayParallelization``) or a callable
+``runner(f, X) -> list``; :func:`calibrate` also takes ``n_workers=k`` (a local process
+pool, or threads with ``threads=True``). With processes the misfit must be picklable (a
+top-level function, not a lambda or closure), and the workers do not see globals set at
+run time (Python >= 3.14 starts them with ``forkserver`` on Linux and ``spawn`` elsewhere):
+pass the data with the function, e.g. ``functools.partial(misfit, data=observed)``.
+Threads avoid both restrictions but only help when the forward model releases the GIL
+(compiled solvers, external executables). When the forward
+model is itself parallel, keep workers x threads per worker within the number of cores.
+
 This module is an integration with pymoo; klfields does not implement its own optimizers.
 """
 
@@ -41,7 +54,7 @@ def _make_problem_class():
 
     class _KLInverseProblem(Problem):
         def __init__(self, kl, misfit, *, mean=0.0, n_modes=None, n_obj=1, bound=4.0, prior_weight=0.0,
-                     transform=None, at="nodes", vectorized=False):
+                     transform=None, at="nodes", vectorized=False, runner=None):
             self.kl = kl if n_modes is None else kl.truncate(n_modes)
             self.misfit = misfit
             self.mean = mean
@@ -49,6 +62,9 @@ def _make_problem_class():
             self.transform = transform
             self.at = at
             self.vectorized = vectorized
+            self.runner = runner
+            if vectorized and runner is not None:
+                raise ValueError("runner distributes single fields; use vectorized=False with a runner")
             n = self.kl.n_modes
             super().__init__(n_var=n, n_obj=n_obj, xl=-float(bound) * np.ones(n), xu=float(bound) * np.ones(n))
 
@@ -64,7 +80,9 @@ def _make_problem_class():
             if self.vectorized:
                 F = np.asarray(self.misfit(fields), dtype=float).reshape(X.shape[0], -1)
             else:
-                F = np.array([np.atleast_1d(self.misfit(f)) for f in fields], dtype=float).reshape(X.shape[0], -1)
+                vals = self.runner(self.misfit, list(fields)) if self.runner is not None else \
+                    [self.misfit(f) for f in fields]
+                F = np.array([np.atleast_1d(v) for v in vals], dtype=float).reshape(X.shape[0], -1)
             if F.shape[1] != self.n_obj:
                 raise ValueError(f"misfit returned {F.shape[1]} objectives, expected n_obj={self.n_obj}")
             if self.prior_weight:
@@ -76,7 +94,7 @@ def _make_problem_class():
 
 def KLInverseProblem(kl, misfit: Callable[[np.ndarray], Any], *, mean=0.0, n_modes: int | None = None,
                      n_obj: int = 1, bound: float = 4.0, prior_weight: float = 0.0, transform=None, at="nodes",
-                     vectorized: bool = False):
+                     vectorized: bool = False, runner=None):
     """pymoo ``Problem`` whose variables are the KL germs of ``kl``.
 
     Parameters
@@ -93,11 +111,14 @@ def KLInverseProblem(kl, misfit: Callable[[np.ndarray], Any], *, mean=0.0, n_mod
         Applied to the field before the misfit, e.g. ``lambda f: 10.0 ** f`` for a
         log10 permeability.
     bound, prior_weight : see the module docstring.
+    runner : pymoo runner or callable ``runner(f, fields) -> list``, optional
+        Evaluates the misfit of the population in parallel (see the module docstring).
 
     The returned object also has ``field(xi)``, which rebuilds the field of any germs.
     """
     return _make_problem_class()(kl, misfit, mean=mean, n_modes=n_modes, n_obj=n_obj, bound=bound,
-                                 prior_weight=prior_weight, transform=transform, at=at, vectorized=vectorized)
+                                 prior_weight=prior_weight, transform=transform, at=at, vectorized=vectorized,
+                                 runner=runner)
 
 
 @dataclass
@@ -118,7 +139,8 @@ class CalibrationResult:
 
 
 def calibrate(kl, misfit, *, algorithm=None, n_gen: int = 100, pop_size: int | None = None, seed=None,
-              verbose: bool = False, **problem_kw) -> CalibrationResult:
+              verbose: bool = False, n_workers: int | None = None, threads: bool = False,
+              **problem_kw) -> CalibrationResult:
     """Minimize ``misfit`` over the KL germs with a pymoo algorithm.
 
     ``algorithm`` is any pymoo algorithm instance; the default is differential
@@ -126,8 +148,23 @@ def calibrate(kl, misfit, *, algorithm=None, n_gen: int = 100, pop_size: int | N
     ``max(20, 2 n_modes)``. ``problem_kw`` are passed to :func:`KLInverseProblem`. The
     returned germs can be saved with :func:`klfields.save_samples` and turned into
     fields with ``kl.sample(xi=...)``.
+
+    ``n_workers=k`` evaluates the misfits of each population on ``k`` local processes
+    (``threads=True``: threads); the pool is closed at the end. For other back ends
+    (joblib, Dask, Ray) pass ``runner=`` instead. The result does not depend on the
+    number of workers.
     """
     _pymoo()
+    if n_workers is not None and n_workers > 1:
+        if problem_kw.get("runner") is not None:
+            raise ValueError("give either n_workers or runner, not both")
+        from multiprocessing.pool import Pool, ThreadPool
+
+        from pymoo.parallelization.starmap import StarmapParallelization
+
+        with (ThreadPool if threads else Pool)(n_workers) as pool:
+            return calibrate(kl, misfit, algorithm=algorithm, n_gen=n_gen, pop_size=pop_size, seed=seed,
+                             verbose=verbose, runner=StarmapParallelization(pool.starmap), **problem_kw)
     from pymoo.optimize import minimize
 
     problem = KLInverseProblem(kl, misfit, **problem_kw)

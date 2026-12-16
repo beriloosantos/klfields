@@ -229,3 +229,31 @@ def test_save_without_cells(kl, tmp_path):
     vkl = kf.vector_kl(kl, np.eye(2))
     vkl.save(tmp_path / "v.npz", cells=False)
     assert kf.VectorKLExpansion.load(tmp_path / "v.npz").scalar.cells is None
+
+
+def _mse(field, target):  # top level: picklable for process pools
+    return float(np.mean((field - target) ** 2))
+
+
+def test_calibrate_parallel_matches_serial(kl, truth):
+    pytest.importorskip("pymoo")
+    from functools import partial
+
+    from klfields.inverse import KLInverseProblem, calibrate
+
+    misfit = partial(_mse, target=truth[1])  # the data travels with the function to the workers
+    kw = dict(n_modes=4, n_gen=15, pop_size=20, seed=4)
+    serial = calibrate(kl, misfit, **kw)
+    threaded = calibrate(kl, misfit, n_workers=3, threads=True, **kw)
+    np.testing.assert_allclose(threaded.xi, serial.xi)
+    np.testing.assert_allclose(threaded.F, serial.F)
+    procs = calibrate(kl, misfit, n_workers=2, **kw)
+    np.testing.assert_allclose(procs.xi, serial.xi)
+    calls = []
+    runner = lambda f, X: (calls.append(len(X)), [f(x) for x in X])[1]  # noqa: E731
+    calibrate(kl, misfit, runner=runner, **kw)
+    assert calls and all(c == 20 for c in calls)  # one call per population
+    with pytest.raises(ValueError, match="either n_workers or runner"):
+        calibrate(kl, misfit, n_workers=2, runner=runner, **kw)
+    with pytest.raises(ValueError, match="vectorized"):
+        KLInverseProblem(kl, misfit, vectorized=True, runner=runner)

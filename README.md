@@ -137,8 +137,25 @@ Any pymoo algorithm can be passed (`algorithm=`); several objectives use NSGA-II
 `prior_weight=1` adds the Gaussian prior of the expansion (`|xi|^2 / 2`), which gives the MAP
 estimate when the misfit is a negative log-likelihood. `transform=` maps the field before the
 misfit (e.g. `lambda f: 10 ** f`), `vectorized=True` evaluates a whole population at once, and
-`at=` evaluates at cells or points. This is an integration with pymoo; a native solver is
-planned for a later release.
+`at=` evaluates at cells or points.
+
+The misfits of a population run in parallel with `n_workers=k` (local processes, or
+`threads=True`) or with any pymoo runner (`runner=`: joblib, Dask, Ray); the fields are built
+in the main process and only the forward-model calls are distributed. With processes the
+misfit must be a top-level function and cannot rely on globals set at run time, so pass the
+data with it:
+
+```python
+from functools import partial
+
+def misfit(field, observed):              # top level, picklable
+    return np.mean((forward(field) - observed) ** 2)
+
+res = calibrate(kl, partial(misfit, observed=data), n_workers=8, n_gen=200, seed=0)
+```
+
+This is an integration with pymoo; built-in solvers that exploit the KL structure are planned
+(see [`docs/roadmap.md`](docs/roadmap.md)).
 
 Tutorials (scripts and Jupyter notebooks): see [`demos/`](demos/README.md).
 
