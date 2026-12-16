@@ -235,6 +235,18 @@ Previous work of the authors
   with Spectra: 239 s and 109 GB); 1.9 s on an A100 in mixed precision.
 * Cube with 10^6 nodes, 20 modes: 2,949 s on 32 CPU threads, 136 s (double) and
   73 s (mixed) on an A100, using 7.1 GB (a stored covariance matrix would need 8 TB).
+* Storing Q does not save time either (laptop, 8 threads, NVMe, cold reads, 20 modes):
+
+  | nodes | Q file, read | expansion file, read | recompute Q from the expansion |
+  |---|---|---|---|
+  | 8,000 | 512 MB, 0.59 s | 1.6 MB, 0.02 s | 0.33 s |
+  | 13,824 | 1.53 GB, 2.0 s | 2.8 MB, 0.02 s | 1.0 s |
+
+  Reading Q is limited by the disk bandwidth (0.77 GB/s here) and grows as n^2 bytes,
+  while recomputing it is parallel arithmetic that scales with cores and GPUs; writing
+  the 1.53 GB Q took 10.8 s against 0.25 s for the expansion. At 10^5 nodes Q would
+  be 80 GB (about 100 s to read here), at 10^6 nodes 8 TB; the saved expansion stays at
+  about 200 bytes per node. Script: `benchmarks/bench_storage.py`.
 
 Scripts and instructions: [`benchmarks/`](benchmarks/) and
 [`benchmarks/server/README.md`](benchmarks/server/README.md).
