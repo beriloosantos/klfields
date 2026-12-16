@@ -6,6 +6,8 @@ All notable changes to klfields are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Added
 - Sampling methods for the germs: `method="mc"` (default), `"lhs"`, `"sobol"` and
   `"halton"` in `KLExpansion.sample`, `VectorKLExpansion.sample`,
@@ -74,5 +76,6 @@ First public release, archived on Zenodo: https://doi.org/10.5281/zenodo.2507273
   fibres, fibre perturbation and dispersion metrics.
 - Demos (scripts and notebooks), examples, benchmarks, tests.
 
-[Unreleased]: https://github.com/beriloosantos/klfields/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/beriloosantos/klfields/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/beriloosantos/klfields/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/beriloosantos/klfields/releases/tag/v0.1.0

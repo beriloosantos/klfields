@@ -24,8 +24,8 @@ authors:
     given-names: "Bernardo Martins"
     orcid: "https://orcid.org/0000-0002-0508-8959"
     affiliation: "Federal University of Juiz de Fora"
-version: "0.1.0"
-date-released: "2026-12-10"
+version: "0.2.0"
+date-released: "2026-12-15"
 doi: "10.5281/zenodo.25071678"
 identifiers:
   - type: doi

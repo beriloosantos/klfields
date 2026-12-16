@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "klfields"
-version = "0.1.0"
+version = "0.2.0"
 description = "Karhunen-Loeve expansion of scalar and vector random fields on 1D/2D/3D finite element meshes, with C++/OpenMP and CUDA backends"
 readme = "README.md"
 requires-python = ">=3.10"

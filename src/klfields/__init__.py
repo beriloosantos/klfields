@@ -11,7 +11,7 @@ from .sampling import draw_germs, load_samples, save_samples
 from .solver import KLExpansion, solve
 from .vector import VectorKLExpansion, vector_kl
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "solve", "KLExpansion", "vector_kl", "VectorKLExpansion", "Mesh",
