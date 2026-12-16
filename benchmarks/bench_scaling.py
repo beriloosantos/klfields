@@ -14,17 +14,23 @@ Variants
   cpu_dense   C++/OpenMP, stored Q, block Krylov (only when Q fits in RAM)
   gpu_double  CuPy/NVRTC, matrix-free, block Krylov, FP64
   gpu_mixed   CuPy/NVRTC, matrix-free, block Krylov, FP32 kernel values + FP64 sums
+  ot_spectra  OpenTURNS KarhunenLoeveP1Algorithm, Spectra solver (stores Q; for the
+              strong-scaling comparison)
 
 Each (case, size, variant) runs in a subprocess with a timeout; results are
 appended to <out>/runs.jsonl as they finish (safe to interrupt and resume:
 finished runs are skipped) and collected in <out>/results.json.
 
-Strong scaling of the CPU backend: --threads 1,2,4,8,16,32,64 runs cpu_mf at the
-size given by --threads-size with OMP_NUM_THREADS set per run.
+Strong scaling of the CPU backend: --threads 1,2,4,8,16,32,64 runs the variants of
+--threads-variants (default cpu_mf) on the cube of --threads-size nodes, with
+OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, MKL_NUM_THREADS and the OpenTURNS TBB pool
+set per run.
 
 Usage
   python benchmarks/bench_scaling.py --sizes 1e4,3e4,1e5 --variants cpu_mf,gpu_mixed   # quick
   python benchmarks/bench_scaling.py --preset server --gpu                             # full
+  python benchmarks/bench_scaling.py --cases cube --variants cpu_mf --sizes 1e5 \
+      --threads 1,2,4,8,16,32,64 --threads-variants ot_spectra                       # OpenTURNS threads
 """
 
 from __future__ import annotations
@@ -125,10 +131,39 @@ VARIANT_KW = {
 }
 
 
+def run_openturns(mesh, ell, n_modes):
+    import openturns as ot
+
+    threads = int(os.environ.get("OMP_NUM_THREADS", "0"))
+    if threads and hasattr(ot, "TBB"):
+        ot.TBB.SetThreadsNumber(threads)
+    ot.ResourceMap.SetAsString("KarhunenLoeveP1Algorithm-EigenvaluesSolver", "SPECTRA")
+    d = mesh.points.shape[1]
+    t0 = time.perf_counter()
+    otm = ot.Mesh(ot.Sample(mesh.points), [list(map(int, c)) for c in mesh.cells])
+    cov = ot.SquaredExponential([ell] * d, [1.0])  # same kernel as kf.SquaredExponential
+    algo = ot.KarhunenLoeveP1Algorithm(otm, cov, 0.0)
+    algo.setNbModes(n_modes)
+    algo.run()
+    res = algo.getResult()
+    lam = np.array(res.getEigenvalues())
+    modes = np.column_stack([np.array(res.getModesAsProcessSample()[k]).ravel() for k in range(len(lam))])
+    return lam, modes, time.perf_counter() - t0
+
+
 def child(case, n_target, variant, out):
     import klfields as kf
 
     mesh = make_mesh(case, n_target)
+    if variant == "ot_spectra":
+        with open("/proc/self/clear_refs", "w") as fh:
+            fh.write("5")
+        before = _status_mb("VmRSS")
+        lam, modes, elapsed = run_openturns(mesh, ELL[case], N_MODES[case])
+        peak = _status_mb("VmHWM") - before
+        np.savez(out, lam=lam, modes=modes)
+        print(json.dumps(dict(time=elapsed, peak_mb=peak, nodes=mesh.n_points, cells=len(mesh.cells))))
+        return
     cov = kf.SquaredExponential(sigma=1.0, length_scale=ELL[case])
     kw = dict(VARIANT_KW[variant], memory_limit_gb=8.0)
     if variant.startswith("gpu"):
@@ -176,6 +211,7 @@ def main():
     ap.add_argument("--gpu", action="store_true", help="include GPU variants of the preset")
     ap.add_argument("--threads", default=None, help="CPU strong scaling: comma list of thread counts")
     ap.add_argument("--threads-size", type=float, default=1e5)
+    ap.add_argument("--threads-variants", default="cpu_mf", help="variants of the strong-scaling runs")
     ap.add_argument("--timeout", type=int, default=4 * 3600)
     ap.add_argument("--out", default="outputs/scaling")
     ap.add_argument("--child", nargs=4, metavar=("CASE", "N", "VARIANT", "OUT"))
@@ -207,7 +243,8 @@ def main():
 
     jobs = [(c, n, v, None) for c in args.cases.split(",") for n in sizes for v in variants]
     if args.threads:
-        jobs += [("cube", args.threads_size, "cpu_mf", int(t)) for t in args.threads.split(",")]
+        jobs += [("cube", args.threads_size, v, int(t)) for v in args.threads_variants.split(",")
+                 for t in args.threads.split(",")]
 
     refs = {}
     last = {}  # (case, variant, threads) -> (nodes, seconds) of the largest finished run, or "timeout"
@@ -225,7 +262,7 @@ def main():
             continue
         mesh = make_mesh(case, n)
         row = dict(case=case, target=n, variant=variant, threads=threads, nodes=mesh.n_points)
-        need = (1.3 * 8.0 * mesh.n_points**2 if variant == "cpu_dense" else 0) + 2e9
+        need = (1.3 * 8.0 * mesh.n_points**2 if variant in ("cpu_dense", "ot_spectra") else 0) + 2e9
         prev = last.get((case, variant, threads))
         # cost grows like n^2: skip a size the previous one predicts to exceed the timeout
         pred = prev[1] * (mesh.n_points / prev[0]) ** 2 if isinstance(prev, tuple) else 0.0
@@ -238,7 +275,8 @@ def main():
             npz = os.path.join(args.out, f"{case}-{int(n)}-{variant}-{threads}.npz")
             env = dict(os.environ)
             if threads:
-                env["OMP_NUM_THREADS"] = str(threads)
+                for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+                    env[k] = str(threads)
             cmd = [sys.executable, __file__, "--child", case, str(n), variant, npz]
             try:
                 p = subprocess.run(cmd, capture_output=True, text=True, timeout=args.timeout, env=env)

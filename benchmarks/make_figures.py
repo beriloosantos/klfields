@@ -113,11 +113,16 @@ def fig_scaling(path, out):
         ax.legend(frameon=False, fontsize=7)
     if strong:
         ax = axs[-1]
-        rr = sorted(strong, key=lambda r: r["threads"])
-        t1 = rr[0]["time"] * rr[0]["threads"]
-        th = np.array([r["threads"] for r in rr])
-        _plot(ax, th, [t1 / r["time"] for r in rr], SCALING["cpu_mf"] | dict(label="measured"))
+        styles = {"cpu_mf": SCALING["cpu_mf"] | dict(label="klfields, matrix-free"),
+                  "ot_spectra": STYLE[("openturns", "spectra")] | dict(label="OpenTURNS, Spectra")}
+        th = np.array(sorted({r["threads"] for r in strong}))
+        for v, st in styles.items():
+            rr = sorted((r for r in strong if r["variant"] == v), key=lambda r: r["threads"])
+            if rr:  # speedup relative to the run with the fewest threads, scaled to it
+                t1 = rr[0]["time"] * rr[0]["threads"]
+                _plot(ax, [r["threads"] for r in rr], [t1 / r["time"] for r in rr], st)
         ax.plot(th, th, color=MUTED, lw=0.8, ls=(0, (2, 2)), label="ideal")
+        rr = sorted(strong, key=lambda r: r["threads"])
         _style_axes(ax, "threads", "speedup")
         ax.set_xscale("log", base=2)
         ax.set_yscale("log", base=2)
