@@ -114,4 +114,16 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # skip-existing makes a re-run harmless (PyPI rejects re-uploads of a file); this check
+      # keeps it from hiding a release tagged without bumping the version
+      - name: Check that the tag matches the package version
+        if: github.event_name == 'release'
+        shell: bash
+        run: |
+          ver="${GITHUB_REF_NAME#v}"
+          if [ ! -f "dist/klfields-${ver}.tar.gz" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} does not match the built version:"; ls dist; exit 1
+          fi
       - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
