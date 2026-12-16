@@ -37,7 +37,8 @@ All notable changes to klfields are listed here. The format follows
   pymoo runner (`runner=`).
 - Prebuilt wheels for Windows (x86_64) and macOS (Apple Silicon), with the OpenMP
   runtime bundled (MSVC `vcomp140.dll`, Homebrew `libomp`); CI tests on Linux,
-  Windows and macOS.
+  Windows and macOS. The macOS wheels target the macOS version of the build runner
+  (older versions build from the sdist with `brew install libomp`).
 
 ### Changed
 - `sample_frame_angles` draws the germs of all axes as one joint design: with two or
