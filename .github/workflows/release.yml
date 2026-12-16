@@ -59,10 +59,9 @@ jobs:
           CIBW_ARCHS_WINDOWS: AMD64
           CIBW_ARCHS_MACOS: arm64
           # macOS (Apple Silicon): Homebrew's libomp, bundled into the wheel by delocate. libomp
-          # is built for the runner's macOS, so the wheels target that major version (older
-          # macOS versions install from the sdist, which builds with a local libomp)
+          # is built for the runner's macOS, so the wheels target that major version (set in
+          # the run step below; older macOS versions install from the sdist with a local libomp)
           CIBW_BEFORE_ALL_MACOS: brew install libomp
-          CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET=$(sw_vers -productVersion | cut -d. -f1).0
           # Windows: bundle the MSVC OpenMP runtime (vcomp140.dll), which Python does not ship
           CIBW_BEFORE_BUILD_WINDOWS: pip install delvewheel
           CIBW_REPAIR_WHEEL_COMMAND_WINDOWS: delvewheel repair -w {dest_dir} {wheel}
@@ -72,6 +71,10 @@ jobs:
             python -c "from klfields import _cpu; assert _cpu.max_threads() > 1, 'built without OpenMP'"
             && pytest -q {project}/tests
         run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            export MACOSX_DEPLOYMENT_TARGET="$(sw_vers -productVersion | cut -d. -f1).0"
+            echo "MACOSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET"
+          fi
           python -m pip install --upgrade pip cibuildwheel
           python -m cibuildwheel --output-dir wheelhouse
       - uses: actions/upload-artifact@v4
