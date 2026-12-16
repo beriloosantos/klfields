@@ -8,6 +8,8 @@ All notable changes to klfields are listed here. The format follows
 
 ## [0.2.0] - 2026-12-15
 
+Archived on Zenodo: https://doi.org/10.5281/zenodo.25267834
+
 ### Added
 - Sampling methods for the germs: `method="mc"` (default), `"lhs"`, `"sobol"` and
   `"halton"` in `KLExpansion.sample`, `VectorKLExpansion.sample`,
